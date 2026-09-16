@@ -1,5 +1,9 @@
 # HearthJS
 
+### 4.6.0
+- Raise the default timeout of a test or a hook from mocha's `2000`ms to **`4000`**ms : the hooks that reload the SQL datasets fit in 2s on an idle machine but exceed it as soon as the machine is loaded, so a *different* module failed on each run of a big suite. Combined with the default `bail`, one slow hook aborted the whole run
+- Add `-t, --timeout <ms>` to `./hearthjs test` to override that value
+
 ### 4.5.0
 - Add `-f, --file <file>` to `./hearthjs test` : run only the test files whose path (relative to `server/`) contains the given value, so `./hearthjs test -s -f blog` runs `test.blog.js` instead of the whole suite. The option can be repeated
 - Add `-g, --grep <pattern>` to run only the tests whose title matches the pattern, and `-l, --list` to print the collected test files without running them

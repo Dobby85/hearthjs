@@ -22,6 +22,7 @@ Many options are available with this command:
 - **-g** or **--grep** to run only the tests whose title matches the given pattern
 - **-l** or **--list** to print the list of the test files and exit
 - **--no-bail** to run every test even if one fails. By default the run stops at the first failure
+- **-t** or **--timeout** to change the timeout of a test or a hook, in milliseconds. Default **4000**. Raise it when the hooks that load the SQL datasets are slowed down by a loaded machine: mocha's own default is 2000ms, which leaves no margin and makes a different module fail on each run
 
 When you run your test, by default, the script never end so when you update your server files or sql files or test files, tests rerun automatically with new changes. With `-s`, the files are not watched: the tests run once and the process exits with the number of failures as exit code, which is what you want in a CI or when an agent runs the suite.
 

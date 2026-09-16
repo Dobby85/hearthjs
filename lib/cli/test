@@ -25,6 +25,7 @@ program
   .option('-g, --grep <pattern>', 'Only run tests whose title matches <pattern>')
   .option('-l, --list', 'Print the list of test files and exit')
   .option('--no-bail', 'Run every test even if one fails')
+  .option('-t, --timeout <ms>', 'Timeout of a test or a hook in ms, default 4000', parseInt)
   .description('Run tests')
   .action((options) => {
     debug.disable()
