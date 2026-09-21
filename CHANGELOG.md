@@ -1,5 +1,12 @@
 # HearthJS
 
+### 4.7.0
+- Speed up `datasets.clean()` : the tables are now emptied with one `DELETE` per table, in a single transaction run with `session_replication_role = replica` (foreign key triggers disabled, so the order of the tables does not matter), instead of a `TRUNCATE ... CASCADE`. `TRUNCATE` recreates the files of every table, index and TOAST relation, even empty ones : on a 176 tables schema a clean went from ~350ms to ~50ms, and it is called after almost every test. The tables are still discovered from the database at each call, nothing to configure
+- Fall back on `TRUNCATE` automatically (with one warning) when the database role is not allowed to set `session_replication_role` (not a superuser)
+- Add `datasets.cleanStrategy` (`'delete'` by default, or `'truncate'`) and the `HEARTH_DATASETS_CLEAN` environment variable to force the previous behaviour
+- User triggers are not fired by the `DELETE` strategy while cleaning
+- Add a statistics mode to `./hearthjs test` : with the `HEARTH_TEST_STATS=1` environment variable, a report is printed at the end of the run with the time spent in `datasets.clean()`, in each inserted dataset, in SQL queries, SQL file reads, template rendering and test HTTP client requests, plus the mocha hooks, the slowest files and the slowest tests. Nothing is measured when the variable is not set
+
 ### 4.6.0
 - Raise the default timeout of a test or a hook from mocha's `2000`ms to **`4000`**ms : the hooks that reload the SQL datasets fit in 2s on an idle machine but exceed it as soon as the machine is loaded, so a *different* module failed on each run of a big suite. Combined with the default `bail`, one slow hook aborted the whole run
 - Add `-t, --timeout <ms>` to `./hearthjs test` to override that value

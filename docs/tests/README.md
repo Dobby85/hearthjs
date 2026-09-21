@@ -26,6 +26,16 @@ Many options are available with this command:
 
 When you run your test, by default, the script never end so when you update your server files or sql files or test files, tests rerun automatically with new changes. With `-s`, the files are not watched: the tests run once and the process exits with the number of failures as exit code, which is what you want in a CI or when an agent runs the suite.
 
+### Find where the time goes
+
+Set the environment variable `HEARTH_TEST_STATS=1` to print a report at the end of the run:
+
+```bash
+HEARTH_TEST_STATS=1 ./hearthjs test -s --no-bail
+```
+
+The report gives the time spent in `datasets.clean`, in each inserted dataset, in the SQL queries, in the reads of SQL files, in the rendering of SQL templates and in the requests of the test HTTP client. It also gives the time of the mocha hooks by type, the 15 slowest files and the 15 slowest tests. The timers overlap (a clean contains queries), so do not add them up. Nothing is measured when the variable is not set.
+
 ### Run a single test file
 
 `-f` filters the collected test files on their path, relative to the `server` directory. The match is a case insensitive substring, so all of these run `/server/api/blog/test/test.blog.js`:
@@ -214,3 +224,11 @@ describe('Test', () => {
 **WARNING**
 
 `datasets.clean` does not drop table your create in datasets, it juste delete the content of all tables.
+
+#### How the tables are cleaned
+
+The tables of the `public` schema are discovered at each call, there is nothing to configure. They are emptied with one `DELETE` per table, in a single transaction run with `session_replication_role = replica`: the foreign key checks are disabled during the clean, so the order of the tables does not matter. It is much faster than a `TRUNCATE` on a schema with many tables, because `TRUNCATE` recreates the files of every table and index, even the empty ones.
+
+- It needs a superuser. If the database role is not allowed, `clean` falls back on `TRUNCATE ... CASCADE` automatically and prints one warning
+- Your own triggers are not fired while the tables are cleaned
+- To force the previous behaviour, set `hearthjs.datasets.cleanStrategy = 'truncate'` or the environment variable `HEARTH_DATASETS_CLEAN=truncate`
