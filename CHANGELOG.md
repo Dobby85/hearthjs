@@ -1,5 +1,9 @@
 # HearthJS
 
+### 4.7.1
+- **Security fix (denial of service)** : the `mail` type validation used a regular expression with nested quantifiers (`^\w+([\+\.-]?\w+)*@...`). A crafted address of ~50 characters made it backtrack for minutes, blocking the whole Node process (every route of the server) : one unauthenticated request on any route validating a `mail` was enough. The new expression has no nested quantifier and runs in linear time, a hostile address is rejected in well under a millisecond
+- The `mail` type now accepts extensions longer than 3 letters (`.info`, `.paris`, `.store`) and limits an address to 254 characters (RFC 5321)
+
 ### 4.7.0
 - Speed up `datasets.clean()` : the tables are now emptied with one `DELETE` per table, in a single transaction run with `session_replication_role = replica` (foreign key triggers disabled, so the order of the tables does not matter), instead of a `TRUNCATE ... CASCADE`. `TRUNCATE` recreates the files of every table, index and TOAST relation, even empty ones : on a 176 tables schema a clean went from ~350ms to ~50ms, and it is called after almost every test. The tables are still discovered from the database at each call, nothing to configure
 - Fall back on `TRUNCATE` automatically (with one warning) when the database role is not allowed to set `session_replication_role` (not a superuser)

@@ -966,6 +966,31 @@ describe('Validation', () => {
         })
       })
 
+      it('should accept mails with a long extension, a plus or a subdomain', () => {
+        for (const mail of ['a@b.info', 'prenom.nom+boutique@sous.domaine.paris', 'x_y-z@exemple.store', 'a.b@c.co']) {
+          assert.deepStrictEqual(validation._validateField(['type', 'mail'], mail, 'key'), { valid: true }, mail)
+        }
+      })
+
+      it('should refuse malformed mails', () => {
+        for (const mail of ['a@b', 'a@b.c', '@b.com', 'a@.com', 'a b@c.com', 'a@b..com', 'a@@b.com', `${'a'.repeat(250)}@b.com`]) {
+          assert.strictEqual(validation._validateField(['type', 'mail'], mail, 'key').valid, false, mail)
+        }
+      })
+
+      it('should validate a hostile mail in linear time (no catastrophic backtracking)', () => {
+        const hostile = [
+          `${'a'.repeat(25)}@${'b'.repeat(25)}.invalid`,
+          `${'a'.repeat(40)}@x.invalid`,
+          `${'a.'.repeat(60)}@${'b-'.repeat(60)}`,
+          `${'a'.repeat(200)}!`
+        ]
+        const started = Date.now()
+
+        for (const mail of hostile) validation._validateField(['type', 'mail'], mail, 'key')
+        assert.ok(Date.now() - started < 50, `validation took ${Date.now() - started} ms`)
+      })
+
       it('should not match mail regex', () => {
         let result = validation._validateField(['type', 'mail'], 'totototo.com', 'key')
         assert.deepStrictEqual(result, {
