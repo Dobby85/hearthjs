@@ -1,5 +1,8 @@
 # HearthJS
 
+### 4.7.2
+- Fix the duration of the request log line (`Request … ended in Xms`) : it only kept the nanoseconds part of `process.hrtime()` and dropped the seconds, so a request lasting 12.2 s was logged as `211ms` and a request lasting exactly 1 s as `0ms`. Slow requests were invisible in the logs. The duration now counts the seconds, rounded to the microsecond (`12211ms`), the format of the line is unchanged
+
 ### 4.7.1
 - **Security fix (denial of service)** : the `mail` type validation used a regular expression with nested quantifiers (`^\w+([\+\.-]?\w+)*@...`). A crafted address of ~50 characters made it backtrack for minutes, blocking the whole Node process (every route of the server) : one unauthenticated request on any route validating a `mail` was enough. The new expression has no nested quantifier and runs in linear time, a hostile address is rejected in well under a millisecond
 - The `mail` type now accepts extensions longer than 3 letters (`.info`, `.paris`, `.store`) and limits an address to 254 characters (RFC 5321)

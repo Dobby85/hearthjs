@@ -8,6 +8,7 @@ const mockdate = require('mockdate')
 const app = require('../lib/')
 const request = require('request')
 const { spawn } = require('child_process')
+const EventEmitter = require('events')
 
 let program = null
 
@@ -44,6 +45,50 @@ describe('Logger', () => {
         assert.strictEqual(_logContent.includes('08-01-2019 00:00:00 INFO Request'), true)
         done()
       })
+    })
+  })
+
+  describe('Request duration', () => {
+    let _clock = null
+    let _logStub = null
+
+    beforeEach(() => {
+      _clock = sinon.useFakeTimers({ toFake: ['hrtime'] })
+      _logStub = sinon.stub(logger, 'log')
+    })
+
+    afterEach(() => {
+      _clock.restore()
+      _logStub.restore()
+    })
+
+    /**
+     * Run the request log middleware on a fake request lasting durationMs
+     * @param {Number} durationMs Duration of the request
+     * @return {String} The "ended in" line logged
+     */
+    function logRequestLasting (durationMs) {
+      const _req = { method: 'GET', url: '/slow' }
+      const _res = new EventEmitter()
+      _res.statusCode = 200
+
+      logger._logMiddleware()(_req, _res, () => {})
+      _clock.tick(durationMs)
+      _res.emit('finish')
+
+      return _logStub.lastCall.args[0].replace(_req.hearth_uid, 'UID')
+    }
+
+    it('should count the seconds of a request lasting more than one second', () => {
+      assert.strictEqual(logRequestLasting(12211), 'Request UID => GET /slow ended in 12211ms (200)')
+    })
+
+    it('should log a request lasting less than one second in milliseconds', () => {
+      assert.strictEqual(logRequestLasting(211), 'Request UID => GET /slow ended in 211ms (200)')
+    })
+
+    it('should log a request lasting exactly one second', () => {
+      assert.strictEqual(logRequestLasting(1000), 'Request UID => GET /slow ended in 1000ms (200)')
     })
   })
 
